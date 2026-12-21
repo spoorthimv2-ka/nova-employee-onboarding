@@ -111,6 +111,20 @@ def initialize_database():
         )
     """)
 
+    # CHATBOT FEEDBACK TABLE
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS chatbot_feedback (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            employee_id INTEGER NOT NULL,
+            rating INTEGER NOT NULL CHECK(rating BETWEEN 1 AND 5),
+            comments TEXT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (employee_id)
+                REFERENCES employees(id)
+                ON DELETE CASCADE
+        )
+    """)
+
     connection.commit()
     connection.close()
 
@@ -320,7 +334,38 @@ def update_document_status(employee_id, document_name, submitted):
 
 
 # ==================================================
-# 11. INITIALIZE DATABASE AUTOMATICALLY
+# 11. CHATBOT FEEDBACK
+# ==================================================
+
+def save_chatbot_feedback(employee_id, rating, comments=""):
+    if isinstance(rating, bool) or not isinstance(rating, int) or not 1 <= rating <= 5:
+        return False
+    connection = get_connection()
+    try:
+        cursor = connection.cursor()
+        cursor.execute("""
+            INSERT INTO chatbot_feedback (
+                employee_id,
+                rating,
+                comments
+            )
+            VALUES (?, ?, ?)
+        """, (
+            employee_id,
+            rating,
+            (comments or "").strip(),
+        ))
+        connection.commit()
+        return True
+    except Exception:
+        connection.rollback()
+        return False
+    finally:
+        connection.close()
+
+
+# ==================================================
+# 12. INITIALIZE DATABASE AUTOMATICALLY
 # ==================================================
 
 initialize_database()

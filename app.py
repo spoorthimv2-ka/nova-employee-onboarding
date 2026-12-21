@@ -1,4 +1,5 @@
 import html
+import json
 import os
 import re
 
@@ -10,6 +11,7 @@ from database import (
     get_document_status,
     login_employee,
     register_employee,
+    save_chatbot_feedback,
     update_document_status,
 )
 from knowledge_base import KNOWLEDGE_BASE
@@ -893,9 +895,61 @@ elif page == "Onboarding Assistant":
 
     st.divider()
 
-    for message in st.session_state.messages:
+    # ------------------------------------------
+    # DOCUMENT UPLOAD
+    # ------------------------------------------
+    st.subheader("📎 Upload Onboarding Documents")
+    st.caption(
+        "Attach a document if you need help identifying or discussing it. "
+        "Do not upload sensitive personal information in this demo."
+    )
+    uploaded_file = st.file_uploader(
+        "Choose a file",
+        type=["pdf", "docx", "png", "jpg", "jpeg"],
+        key="nova_document_upload",
+    )
+    if uploaded_file is not None:
+        if uploaded_file.size > 5 * 1024 * 1024:
+            st.error("File is too large. Maximum allowed size is 5 MB.")
+        else:
+            st.success(f"File selected: {uploaded_file.name}")
+            st.caption(
+                "Your file is selected in this session. "
+                "It has not been verified or permanently stored."
+            )
+
+    st.divider()
+
+    # ------------------------------------------
+    # CHAT HISTORY WITH VOICE OUTPUT
+    # ------------------------------------------
+    for index, message in enumerate(st.session_state.messages):
         with st.chat_message(message["role"]):
             st.markdown(message["content"])
+            if message["role"] == "assistant":
+                safe_text = json.dumps(message["content"])
+                st.components.v1.html(
+                    f"""
+                    <button id="tts-btn-{index}" onclick='
+                        window.speechSynthesis.cancel();
+                        const text = {safe_text};
+                        const speech = new SpeechSynthesisUtterance(text);
+                        speech.lang = "en-IN";
+                        speech.rate = 1;
+                        window.speechSynthesis.speak(speech);
+                    ' style="
+                        background:#172C35;
+                        color:#F8F4EB;
+                        border:none;
+                        border-radius:8px;
+                        padding:8px 14px;
+                        cursor:pointer;
+                    ">
+                        🔊 Listen to Response
+                    </button>
+                    """,
+                    height=45,
+                )
 
     user_question = st.chat_input("Ask your onboarding question...")
 
@@ -927,6 +981,69 @@ elif page == "Onboarding Assistant":
 
         st.session_state.messages.append(
             {"role": "assistant", "content": answer}
+        )
+        st.rerun()
+
+    # ------------------------------------------
+    # CHATBOT FEEDBACK
+    # ------------------------------------------
+    st.divider()
+    st.subheader("⭐ Rate Your NOVA Experience")
+    st.caption(
+        "Your feedback helps us improve the employee onboarding assistant."
+    )
+
+    with st.form("chatbot_feedback_form", clear_on_submit=True):
+        rating = st.select_slider(
+            "How helpful was NOVA?",
+            options=[1, 2, 3, 4, 5],
+            value=5,
+            format_func=lambda x: "⭐" * x,
+        )
+        comments = st.text_area(
+            "Additional comments (optional)",
+            placeholder="Tell us what went well or what could be improved...",
+        )
+        feedback_submit = st.form_submit_button(
+            "Submit Feedback",
+            use_container_width=True,
+        )
+
+    if feedback_submit:
+        success = save_chatbot_feedback(
+            employee["id"],
+            int(rating),
+            comments,
+        )
+        if success:
+            st.success("Thank you! Your feedback has been saved.")
+        else:
+            st.error("Could not save your feedback. Please try again.")
+
+    # ------------------------------------------
+    # HELP AND HR SUPPORT
+    # ------------------------------------------
+    st.divider()
+    st.subheader("❓ Need More Help?")
+    st.write(
+        "NOVA can help with general onboarding questions. "
+        "For company-specific policies, approvals or personal concerns, "
+        "please contact your HR department."
+    )
+    with st.expander("View Help and Support"):
+        st.markdown(
+            """
+            **How can HR help you?**
+            - Employee ID and joining formalities
+            - Document verification
+            - Leave and attendance queries
+            - Payroll and salary-related questions
+            - Other onboarding concerns
+
+            **Need assistance?**
+            Please contact your organization's HR department
+            through its official communication channel.
+            """
         )
 
     st.write("")
