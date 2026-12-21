@@ -310,6 +310,14 @@ h1, h2, h3 {
     margin-bottom: 12px;
 }
 
+[data-testid="stChatMessage"],
+[data-testid="stChatMessage"] p,
+[data-testid="stChatMessage"] li,
+[data-testid="stChatMessage"] span,
+[data-testid="stChatMessage"] div {
+    color: #26343A !important;
+}
+
 /* PROGRESS BAR */
 
 .stProgress > div > div > div > div {
