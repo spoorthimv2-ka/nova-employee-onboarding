@@ -1,0 +1,17 @@
+# API keys and secrets
+.env
+.env.*
+
+# Python environment
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# Local database and employee information
+*.db
+*.sqlite
+*.sqlite3
+
+# IDE files
+.vscode/
