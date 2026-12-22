@@ -29,9 +29,20 @@ st.set_page_config(
     layout="wide",
 )
 
+
+
 GEMINI_MODEL = "gemini-3.5-flash-lite"
 
+# Read API key from local environment first
 api_key = os.getenv("GEMINI_API_KEY", "").strip()
+
+# Read Streamlit Cloud Secrets if available
+try:
+    cloud_api_key = st.secrets.get("GEMINI_API_KEY", "")
+    if cloud_api_key:
+        api_key = cloud_api_key.strip()
+except Exception:
+    pass
 
 client = None
 gemini_error = None
@@ -41,6 +52,10 @@ if api_key:
         client = genai.Client(api_key=api_key)
     except Exception as error:
         gemini_error = str(error)
+        print("Gemini initialization error:", gemini_error)
+else:
+    gemini_error = "Gemini API key not found."
+    print(gemini_error)
 
 
 # ==================================================
@@ -761,7 +776,7 @@ with st.sidebar:
     st.write("")
 
     if client:
-        st.caption("● GEMINI AI CONNECTED")
+        st.caption("● NOVA CONNECTED")
     else:
         st.caption("● FAQ ASSISTANT MODE")
         if gemini_error:
@@ -832,7 +847,7 @@ if page == "Dashboard":
         )
 
     with col3:
-        ai_status = "Gemini AI" if client else "FAQ Mode"
+        ai_status = "Nova AI" if client else "FAQ Mode"
         st.markdown(
             f"""
             <div class="stat-card">
@@ -924,11 +939,11 @@ elif page == "Onboarding Assistant":
     )
 
     if client:
-        st.success("Gemini AI is ready to assist you.")
+        st.success("Nova AI is ready to assist you.")
     else:
         st.info(
             "Using the built-in FAQ assistant because "
-            "Gemini is currently unavailable."
+            "Nova AI is currently unavailable."
         )
 
     st.divider()
